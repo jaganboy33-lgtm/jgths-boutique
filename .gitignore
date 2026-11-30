@@ -42,3 +42,7 @@ yarn-error.log*
 # editors and ide
 .vscode/
 .idea/
+
+# admin (local only - never push to github / not deployed on vercel)
+src/app/admin/
+admin/

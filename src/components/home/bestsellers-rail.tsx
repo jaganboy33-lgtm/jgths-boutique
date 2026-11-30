@@ -6,13 +6,13 @@ import { ArrowRight, ChevronRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/ui/section-heading';
-import type { AdminProduct } from '@/lib/admin/constants';
+import type { StorefrontProduct } from '@/lib/products';
 import { formatPrice, discountPercent } from '@/lib/format';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { useCartStore } from '@/store/cart';
 
-type Props = { products: AdminProduct[] };
+type Props = { products: StorefrontProduct[] };
 
 export function BestsellersRail({ products }: Props) {
   const railRef = useRef<HTMLUListElement>(null);

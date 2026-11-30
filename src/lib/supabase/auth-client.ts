@@ -5,9 +5,6 @@ import type { User } from '@supabase/supabase-js';
 
 import { createClient } from './client';
 import { isSupabaseConfigured } from './env';
-import { ADMIN_EMAILS, isAdminEmail } from '@/lib/admin/constants';
-
-export { ADMIN_EMAILS, isAdminEmail };
 
 export type AuthResult =
   | { ok: true }
@@ -150,13 +147,7 @@ export function displayName(user: User | null): string {
   return meta?.full_name?.trim() || user.email || 'Guest';
 }
 
-export const ADMIN_EMAIL = ADMIN_EMAILS[0];
-
-/**
- * Checks whether a user ID or user email belongs to an administrator.
- */
 export async function checkIsAdmin(userId: string, email?: string): Promise<boolean> {
-  if (isAdminEmail(email)) return true;
   if (!isSupabaseConfigured || !userId) return false;
   try {
     const supabase = createClient();
@@ -172,8 +163,7 @@ export async function checkIsAdmin(userId: string, email?: string): Promise<bool
 }
 
 /**
- * Client session hook. Subscribes to `onAuthStateChange` and fetches profile role
- * so the topbar and navigation react to admin sign-in and sign-out.
+ * Client session hook.
  */
 export function useSession() {
   const [user, setUser] = useState<User | null>(null);
@@ -200,15 +190,6 @@ export function useSession() {
       }
 
       if (active) setUser(currentUser);
-
-      const isOwnerEmail = isAdminEmail(currentUser.email);
-      if (isOwnerEmail) {
-        if (active) {
-          setIsAdmin(true);
-          setLoading(false);
-        }
-        return;
-      }
 
       try {
         const { data: profile } = await supabase

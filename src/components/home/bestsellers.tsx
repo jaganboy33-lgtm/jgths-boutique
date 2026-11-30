@@ -1,7 +1,6 @@
-import { listBestsellers } from '@/lib/admin/queries';
+import { listBestsellers, type StorefrontProduct } from '@/lib/products';
 import { getBestsellers } from '@/lib/catalog';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
-import type { AdminProduct } from '@/lib/admin/constants';
 import { BestsellersRail } from './bestsellers-rail';
 
 /**
@@ -9,7 +8,7 @@ import { BestsellersRail } from './bestsellers-rail';
  * falls back to the static catalogue otherwise.
  */
 export async function Bestsellers() {
-  let products: AdminProduct[] = [];
+  let products: StorefrontProduct[] = [];
 
   if (isSupabaseConfigured) {
     products = await listBestsellers(6);

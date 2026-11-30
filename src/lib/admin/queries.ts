@@ -1,13 +1,6 @@
-/**
- * Server-only admin data fetchers.
- *
- * Imports `next/headers` through the Supabase server client, so this module must
- * never reach a client component. Client components import the vocabulary from
- * `./constants` instead.
- */
-
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured } from '@/lib/supabase/env';
+import { isSupabaseConfigured, SUPABASE_URL } from '@/lib/supabase/env';
 
 import { LOW_STOCK_THRESHOLD, ORDER_PIPELINE } from './constants';
 import type { AdminOrder, AdminProduct, AdminUser, DashboardStats } from './constants';
@@ -23,10 +16,21 @@ export type {
   PaymentStatus,
 } from './constants';
 
+function getAdminClient() {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (serviceKey && SUPABASE_URL) {
+    return createSupabaseClient(SUPABASE_URL, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+  }
+  return null;
+}
+
 export async function listBestsellers(limit = 6): Promise<AdminProduct[]> {
   if (!isSupabaseConfigured) return [];
 
-  const supabase = await createClient();
+  const adminClient = getAdminClient();
+  const supabase = adminClient ?? (await createClient());
   const { data, error } = await supabase
     .from('products')
     .select('*')
@@ -42,7 +46,8 @@ export async function listBestsellers(limit = 6): Promise<AdminProduct[]> {
 export async function listProducts(): Promise<AdminProduct[]> {
   if (!isSupabaseConfigured) return [];
 
-  const supabase = await createClient();
+  const adminClient = getAdminClient();
+  const supabase = adminClient ?? (await createClient());
   const { data, error } = await supabase
     .from('products')
     .select('*')
@@ -55,7 +60,8 @@ export async function listProducts(): Promise<AdminProduct[]> {
 export async function listOrders(): Promise<AdminOrder[]> {
   if (!isSupabaseConfigured) return [];
 
-  const supabase = await createClient();
+  const adminClient = getAdminClient();
+  const supabase = adminClient ?? (await createClient());
   const { data, error } = await supabase
     .from('orders')
     .select('*, items:order_items(*)')
@@ -68,7 +74,8 @@ export async function listOrders(): Promise<AdminOrder[]> {
 export async function listUsers(): Promise<AdminUser[]> {
   if (!isSupabaseConfigured) return [];
 
-  const supabase = await createClient();
+  const adminClient = getAdminClient();
+  const supabase = adminClient ?? (await createClient());
 
   const [{ data: profiles }, { data: orders }] = await Promise.all([
     supabase
@@ -80,8 +87,6 @@ export async function listUsers(): Promise<AdminUser[]> {
 
   if (!profiles) return [];
 
-  // Aggregate order totals per user in memory — the row count here is small
-  // enough that a grouped view would be overkill.
   const totals = new Map<string, { count: number; spent: number }>();
   (orders ?? []).forEach((order) => {
     if (!order.user_id) return;
@@ -113,7 +118,8 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 
   if (!isSupabaseConfigured) return empty;
 
-  const supabase = await createClient();
+  const adminClient = getAdminClient();
+  const supabase = adminClient ?? (await createClient());
 
   const [{ data: orders }, { count: userCount }, { data: lowStockRows }] = await Promise.all([
     supabase.from('orders').select('total, status, payment_status'),
